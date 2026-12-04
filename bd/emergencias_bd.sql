@@ -15,7 +15,6 @@
 --   Los catálogos usan los mismos nombres de las enumeraciones del diagrama de
 --   clases (ROJO, EN_LIMPIEZA, ALTA_MEDICA, MEDICO_GENERAL...). El frontend
 --   debe mostrar las etiquetas legibles ("En limpieza", "Alta médica").
---   Los precios y los costos de los catálogos son valores de ejemplo.
 --   Este archivo NO se edita después de publicarse: los cambios van en
 --   /bd/cambios/00X_descripcion.sql
 
@@ -473,36 +472,43 @@ INSERT INTO configuracion_area
     (capacidad_maxima, pacientes_por_personal, cargo_hospitalizacion, dias_por_periodo)
 VALUES (200, 5, 1000.00, 3);
 
--- Estudios (costos de ejemplo). Biometría + ultrasonido + electrocardiograma
--- suman $850, igual que el ejemplo de la RN-14.
+-- Precios de referencia (MXN). Hospitalización y honorarios salen del documento
+-- del proyecto (RN-15 y RN-21). Lo demás viene de fuentes públicas:
+--   Estudios: Tabulador de Cuotas de Recuperación del INCMNSZ (vigente al
+--   16/feb/2026), nivel 7 (cuota máxima).
+--   Procedimientos: tabuladores de cuotas de recuperación del Hospital Juárez
+--   de México (2025) y del INNN, cuota máxima.
+--   Medicamentos e insumos: precio de lista en farmacias y tiendas de México.
+-- Estudios.
 INSERT INTO tipo_estudio (categoria, nombre, costo) VALUES
-    ('LABORATORIO',        'Biometría hemática',         250.00),
-    ('LABORATORIO',        'Química sanguínea',          300.00),
-    ('LABORATORIO',        'Examen general de orina',    120.00),
-    ('RADIOGRAFIA',        'Radiografía de tórax',       350.00),
-    ('ULTRASONIDO',        'Ultrasonido abdominal',      400.00),
-    ('TOMOGRAFIA',         'Tomografía de cráneo',      1800.00),
-    ('ELECTROCARDIOGRAMA', 'Electrocardiograma',         200.00);
+    ('LABORATORIO',        'Biometría hemática',         166.00),
+    ('LABORATORIO',        'Química sanguínea',          170.00),
+    ('LABORATORIO',        'Examen general de orina',    135.00),
+    ('RADIOGRAFIA',        'Radiografía de tórax',       560.00),
+    ('ULTRASONIDO',        'Ultrasonido abdominal',     1937.00),
+    ('TOMOGRAFIA',         'Tomografía de cráneo',      3594.00),
+    ('ELECTROCARDIOGRAMA', 'Electrocardiograma',         563.00);
 
--- Medicamentos, insumos y procedimientos (precios de ejemplo).
+-- Medicamentos, insumos y procedimientos. Precio por unidad (tableta,
+-- ampolleta, pieza, par o paquete).
 INSERT INTO medicamento (nombre, presentacion, precio_unitario) VALUES
-    ('Paracetamol',    'Tableta 500 mg',        80.00),
-    ('Ketorolaco',     'Ampolleta 30 mg/mL',    60.00),
-    ('Omeprazol',      'Ampolleta 40 mg',       90.00),
-    ('Metoclopramida', 'Ampolleta 10 mg',       45.00),
-    ('Solución salina','Bolsa 0.9 % 500 mL',    70.00);
+    ('Paracetamol',    'Tableta 500 mg',         2.00),
+    ('Ketorolaco',     'Ampolleta 30 mg/mL',    16.30),
+    ('Omeprazol',      'Ampolleta 40 mg',       77.00),
+    ('Metoclopramida', 'Ampolleta 10 mg',       18.33),
+    ('Solución salina','Bolsa 0.9 % 500 mL',    62.22);
 
 INSERT INTO insumo (nombre, unidad, precio_unitario) VALUES
-    ('Jeringa desechable',          'pieza',   20.00),
-    ('Gasas estériles',             'paquete', 40.00),
-    ('Guantes de látex',            'par',     10.00),
-    ('Catéter intravenoso',         'pieza',   35.00),
-    ('Venda elástica',              'pieza',   30.00);
+    ('Jeringa desechable',          'pieza',    5.40),
+    ('Gasas estériles',             'paquete', 26.00),
+    ('Guantes de látex',            'par',      4.00),
+    ('Catéter intravenoso',         'pieza',    9.99),
+    ('Venda elástica',              'pieza',   32.00);
 
 INSERT INTO procedimiento (nombre, costo) VALUES
-    ('Curación',     250.00),
-    ('Canalización', 200.00),
-    ('Sutura simple', 400.00);
+    ('Curación',      388.00),
+    ('Canalización',  330.00),
+    ('Sutura simple', 440.00);
 
 -- Usuarios de prueba (uno por rol). Contraseña: ver encabezado del archivo.
 -- id_rol: 1 = RECEPCIONISTA, 2 = ENFERMERO, 3 = MEDICO_GENERAL,
