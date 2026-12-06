@@ -1,0 +1,113 @@
+### Pruebas de la API (INT-1)
+### Para usarlo: instala la extensión "REST Client" en VS Code y da clic en
+### "Send Request" arriba de cada petición. También sirve de ejemplo para Elizabeth.
+
+@api = http://localhost:3000/api
+
+### 1. ¿La API y la BD están conectadas?
+GET {{api}}/salud
+
+### 2. Login como recepcionista (copia el "token" de la respuesta en @token)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "ltorres",
+  "contrasena": "Urgencias2026"
+}
+
+### Pega aquí el token que te regresó el login
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwibm9tYnJlIjoiTHVjw61hIFRvcnJlcyIsInJvbCI6IlJFQ0VQQ0lPTklTVEEiLCJpYXQiOjE3OTY1MjQwOTIsImV4cCI6MTc5NjU1Mjg5Mn0.lDP59UcvMJN3OjXf1PA6gDA4FEZGcGUEYmLCBYXqjBc
+
+### 3. ¿Quién soy?
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### 4. Registrar paciente → MSG-01
+POST {{api}}/pacientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "María",
+  "apellido_paterno": "López",
+  "apellido_materno": "Hernández",
+  "edad": 34,
+  "sexo": "F",
+  "curp": "LOHM920315MDFPRR09",
+  "telefono_contacto": "5512345678",
+  "familiar_responsable": "Juan López"
+}
+
+### 5. Misma CURP otra vez → ERR-02 (409, ya existe)
+POST {{api}}/pacientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "María",
+  "apellido_paterno": "López",
+  "edad": 34,
+  "sexo": "F",
+  "curp": "LOHM920315MDFPRR09",
+  "telefono_contacto": "5512345678",
+  "familiar_responsable": "Juan López"
+}
+
+### 6. Faltan campos → ERR-01 (con la lista de campos en "detalles")
+POST {{api}}/pacientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Pedro"
+}
+
+### 7. Buscar por nombre
+GET {{api}}/pacientes?nombre=lopez
+Authorization: Bearer {{token}}
+
+### 8. Buscar por CURP sin resultados → ok: true, data: [], mensaje: MSG-03
+GET {{api}}/pacientes?curp=XXXX000000HDFXXX00
+Authorization: Bearer {{token}}
+
+### 9. Actualizar teléfono → MSG-02
+PUT {{api}}/pacientes/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "telefono_contacto": "5587654321"
+}
+
+### 10. Registrar ingreso → MSG-20 (estado PENDIENTE_TRIAGE)
+POST {{api}}/episodios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "id_paciente": 1,
+  "motivo_ingreso": "Dolor abdominal intenso desde hace 6 horas"
+}
+
+### 11. Ingreso de un paciente que no existe → ERR-04
+POST {{api}}/episodios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "id_paciente": 9999,
+  "motivo_ingreso": "Prueba"
+}
+
+### 12. Sin token → ERR-401
+GET {{api}}/pacientes
+
+### 13. Login como enfermero e intentar registrar paciente → ERR-23 (403)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "drios",
+  "contrasena": "Urgencias2026"
+}
