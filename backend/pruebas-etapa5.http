@@ -1,0 +1,79 @@
+### Pruebas de la Etapa 5: reportes (CU-19, RF-31 a RF-36)
+### Solo el médico de urgencias puede generarlos. Corre primero los logins A y B.
+### Los datos de prueba son de los días 5 y 6 de diciembre de 2026.
+
+@api = http://localhost:3000/api
+@urgencias = {{medicoUrgencias.response.body.$.data.token}}
+@general = {{medicoGeneral.response.body.$.data.token}}
+@periodo = desde=2026-12-01&hasta=2026-12-07
+
+### A. Login médica de urgencias (Elena Vargas)
+# @name medicoUrgencias
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "evargas", "contrasena": "Urgencias2026" }
+
+### B. Login médico general (Javier Soto)
+# @name medicoGeneral
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "jsoto", "contrasena": "Urgencias2026" }
+
+
+### 1. Los seis reportes juntos (pantalla del mockup 14)
+GET {{api}}/reportes?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 2. RF-31 Pacientes atendidos: total y por día (los días sin pacientes salen en 0)
+GET {{api}}/reportes/pacientes?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 3. RF-32 Triage: los 5 colores aunque alguno tenga 0
+GET {{api}}/reportes/triage?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 4. RF-33 Tiempos: espera promedio del ingreso a la primera valoración
+GET {{api}}/reportes/tiempos?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 5. RF-34 Ocupación: asignaciones y horas ocupadas por camilla
+GET {{api}}/reportes/ocupacion?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 6. RF-35 Medicamentos
+GET {{api}}/reportes/medicamentos?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 7. RF-36 Estudios
+GET {{api}}/reportes/estudios?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 8. Exportar a CSV (CA-CU19-09). En el navegador esto descarga el archivo.
+GET {{api}}/reportes/estudios?{{periodo}}&formato=csv
+Authorization: Bearer {{urgencias}}
+
+### 9. Periodo sin actividad → ok: true con "No hay información registrada…" (RN-20)
+GET {{api}}/reportes?desde=2026-01-01&hasta=2026-01-31
+Authorization: Bearer {{urgencias}}
+
+### 10. "Desde" posterior a "Hasta" → ERR-24
+GET {{api}}/reportes?desde=2026-12-07&hasta=2026-12-01
+Authorization: Bearer {{urgencias}}
+
+### 11. Sin fechas → ERR-24
+GET {{api}}/reportes
+Authorization: Bearer {{urgencias}}
+
+### 12. Fecha que no existe (30 de febrero) → ERR-24
+GET {{api}}/reportes?desde=2026-02-30&hasta=2026-03-01
+Authorization: Bearer {{urgencias}}
+
+### 13. Reporte que no existe → ERR-404
+GET {{api}}/reportes/ventas?{{periodo}}
+Authorization: Bearer {{urgencias}}
+
+### 14. El médico general intenta generar reportes → ERR-23 (RN-19)
+GET {{api}}/reportes?{{periodo}}
+Authorization: Bearer {{general}}
