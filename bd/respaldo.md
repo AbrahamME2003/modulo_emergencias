@@ -63,7 +63,6 @@ y ejecutarlo con el rayo.
 
 1. Ejecutar `emergencias_bd.sql` (borra y recrea todo, con catálogos y usuarios de prueba).
 2. Ejecutar `cambios/001_vistas_indices_auditoria.sql`.
-3. Ejecutar `datos_demo.sql` si se quieren los datos de demostración.
 
 ## Qué no subir al repositorio
 
