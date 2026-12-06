@@ -3,7 +3,9 @@
 ###   Episodio 1 (María López): triage AMARILLO, signos y Camilla 03.
 ###   Episodio 2 (Paciente Prueba): sin triage.
 ### Corre primero los 4 logins (A a D) y después las pruebas en orden.
-### Al final, la cuenta de María debe dar $3,000.00, igual que el ejemplo de la RN-14.
+### Al final, la cuenta de María debe dar $4,824.00 con los precios actuales del catálogo.
+### Corre cada prueba UNA sola vez: un doble clic en Send Request registra dos veces
+### el mismo recurso y el total ya no coincide con los títulos.
 
 @api = http://localhost:3000/api
 @recepcion = {{recepcionista.response.body.$.data.token}}
@@ -187,7 +189,9 @@ Content-Type: application/json
 
 ### 19. Cuenta PRELIMINAR (recepción) → MSG-16
 ###     Honorarios $700 (general $500 + enfermería $200; urgencias aún no interviene)
-###     + estudios $850 + medicamentos $80 + insumos $120 + procedimientos $250 = $2,000
+###     + estudios $2,666 (biometría $166 + ultrasonido $1,937 + electrocardiograma $563)
+###     + medicamentos $2 + insumos $68 (gasas 2 × $26 + guantes 4 × $4)
+###     + procedimientos $388 = $3,824
 GET {{api}}/episodios/1/cargos
 Authorization: Bearer {{recepcion}}
 
@@ -227,8 +231,9 @@ Content-Type: application/json
   "receta": [ { "id_medicamento": 1, "dosis": "500 mg", "frecuencia": "Cada 8 horas" } ]
 }
 
-### 25. ALTA MÉDICA con receta → MSG-18, avisos [MSG-19], cuenta FINAL de $3,000.00
-###     (ahora sí entra el médico de urgencias: honorarios $500 + $1,000 + $200 = $1,700)
+### 25. ALTA MÉDICA con receta → MSG-18, avisos [MSG-19], cuenta FINAL de $4,824.00
+###     (ahora sí entra el médico de urgencias: honorarios $500 + $1,000 + $200 = $1,700;
+###     $3,824 de la prueba 19 + $1,000 = $4,824)
 POST {{api}}/episodios/1/egreso
 Authorization: Bearer {{urgencias}}
 Content-Type: application/json
@@ -247,7 +252,7 @@ Content-Type: application/json
   ]
 }
 
-### 26. Cuenta FINAL (recepción) → total 3000, estado FINAL
+### 26. Cuenta FINAL (recepción) → total 4824, estado FINAL
 GET {{api}}/episodios/1/cargos
 Authorization: Bearer {{recepcion}}
 
