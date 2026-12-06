@@ -17,4 +17,8 @@ router.use('/auth', require('./auth.routes'));
 router.use('/pacientes', require('./pacientes.routes'));
 router.use('/episodios', require('./episodios.routes'));
 
+// Lista de espera, espacios, capacidad, alertas y catálogos.
+// Va al final porque usa rutas sueltas (/lista-espera, /espacios, ...).
+router.use('/', require('./area.routes'));
+
 module.exports = router;

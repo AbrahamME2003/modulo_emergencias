@@ -17,7 +17,7 @@ Content-Type: application/json
 }
 
 ### Pega aquí el token que te regresó el login
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwibm9tYnJlIjoiTHVjw61hIFRvcnJlcyIsInJvbCI6IlJFQ0VQQ0lPTklTVEEiLCJpYXQiOjE3OTY1MjQwOTIsImV4cCI6MTc5NjU1Mjg5Mn0.lDP59UcvMJN3OjXf1PA6gDA4FEZGcGUEYmLCBYXqjBc
+@token = PEGA_AQUI_EL_TOKEN
 
 ### 3. ¿Quién soy?
 GET {{api}}/auth/me

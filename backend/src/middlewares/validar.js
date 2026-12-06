@@ -6,13 +6,15 @@
 // ejemplo). El frontend valida para la comodidad del usuario; el backend valida
 // para proteger la base de datos.
 //
-// Además traduce los errores a los códigos del documento:
+// Por defecto traduce los errores a los códigos generales del documento:
 //   ERR-01 → falta un campo obligatorio
 //   ERR-02 → el dato tiene un formato o valor incorrecto
+// Algunos módulos tienen su propio código; se pasa en "opciones":
+//   validar(esquema, { codigo: 'ERR-07', mensaje: 'No se pudieron guardar los signos…' })
 const ErrorApp = require('../utils/ErrorApp');
 const { OBLIGATORIO } = require('../validaciones/comunes');
 
-function validar(esquema) {
+function validar(esquema, opciones = {}) {
   return (req, res, next) => {
     const resultado = esquema.safeParse(req.body ?? {});
 
@@ -21,8 +23,12 @@ function validar(esquema) {
         campo: issue.path.join('.') || null,
         problema: issue.message,
       }));
-      const faltaObligatorio = resultado.error.issues.some((i) => i.message === OBLIGATORIO);
 
+      if (opciones.codigo) {
+        throw new ErrorApp(opciones.codigo, opciones.mensaje, 400, campos);
+      }
+
+      const faltaObligatorio = resultado.error.issues.some((i) => i.message === OBLIGATORIO);
       if (faltaObligatorio) {
         throw new ErrorApp('ERR-01', 'Verifique que todos los campos obligatorios estén completos.', 400, campos);
       }

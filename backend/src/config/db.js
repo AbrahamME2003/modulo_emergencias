@@ -12,7 +12,9 @@ const pool = mysql.createPool({
   // Las fechas llegan como texto 'YYYY-MM-DD HH:MM:SS', tal como están en la BD,
   // para que el servidor no las convierta a otra zona horaria.
   dateStrings: true,
+  decimalNumbers: true,
   timezone: 'local',
+  
 });
 
 // Atajo para las consultas: query('SELECT ... WHERE id = ?', [id]).

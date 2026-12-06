@@ -33,14 +33,24 @@ function autenticar(req, res, next) {
   }
 }
 
+// Versión general: si el rol no está en la lista → ERR-23 (acceso no autorizado).
 function permitir(...rolesPermitidos) {
+  return permitirConError(
+    'ERR-23',
+    'No tiene autorización para acceder a esta función del sistema.',
+    rolesPermitidos
+  );
+}
+
+// Versión con un error específico del documento. Ejemplo: el triage tiene su
+// propio error de permisos (ERR-06, RN-03).
+function permitirConError(codigo, mensaje, rolesPermitidos) {
   return (req, res, next) => {
     if (!rolesPermitidos.includes(req.usuario.rol)) {
-      // ERR-23 del documento: acceso a una función sin permisos.
-      throw new ErrorApp('ERR-23', 'No tiene autorización para acceder a esta función del sistema.', 403);
+      throw new ErrorApp(codigo, mensaje, 403);
     }
     next();
   };
 }
 
-module.exports = { autenticar, permitir };
+module.exports = { autenticar, permitir, permitirConError };
