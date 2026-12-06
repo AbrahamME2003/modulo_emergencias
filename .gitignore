@@ -156,3 +156,6 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 .env
+
+# Respaldos de la base de datos
+respaldo_*.sql
