@@ -16,6 +16,7 @@ router.get('/salud', async (req, res) => {
 router.use('/auth', require('./auth.routes'));
 router.use('/pacientes', require('./pacientes.routes'));
 router.use('/episodios', require('./episodios.routes'));
+router.use('/ordenes', require('./ordenes.routes'));
 
 // Lista de espera, espacios, capacidad, alertas y catálogos.
 // Va al final porque usa rutas sueltas (/lista-espera, /espacios, ...).

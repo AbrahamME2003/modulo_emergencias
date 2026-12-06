@@ -9,8 +9,13 @@
 // Por defecto traduce los errores a los códigos generales del documento:
 //   ERR-01 → falta un campo obligatorio
 //   ERR-02 → el dato tiene un formato o valor incorrecto
-// Algunos módulos tienen su propio código; se pasa en "opciones":
-//   validar(esquema, { codigo: 'ERR-07', mensaje: 'No se pudieron guardar los signos…' })
+//
+// Opciones para usar los códigos propios de cada módulo:
+//   { codigo, mensaje }   → cualquier error del esquema usa ese código.
+//       validar(esquema, { codigo: 'ERR-07', mensaje: 'No se pudieron guardar los signos…' })
+//   { porCampo: { campo: { codigo, mensaje } } } → el código depende del campo con error.
+//       validar(esquema, { porCampo: { tipo: { codigo: 'ERR-21', mensaje: '…' } } })
+//     Se revisan en el orden en que se escriben; el primero que tenga error gana.
 const ErrorApp = require('../utils/ErrorApp');
 const { OBLIGATORIO } = require('../validaciones/comunes');
 
@@ -19,16 +24,25 @@ function validar(esquema, opciones = {}) {
     const resultado = esquema.safeParse(req.body ?? {});
 
     if (!resultado.success) {
-      const campos = resultado.error.issues.map((issue) => ({
+      const issues = resultado.error.issues;
+      const campos = issues.map((issue) => ({
         campo: issue.path.join('.') || null,
         problema: issue.message,
       }));
+
+      if (opciones.porCampo) {
+        for (const [campo, error] of Object.entries(opciones.porCampo)) {
+          if (issues.some((i) => i.path[0] === campo)) {
+            throw new ErrorApp(error.codigo, error.mensaje, 400, campos);
+          }
+        }
+      }
 
       if (opciones.codigo) {
         throw new ErrorApp(opciones.codigo, opciones.mensaje, 400, campos);
       }
 
-      const faltaObligatorio = resultado.error.issues.some((i) => i.message === OBLIGATORIO);
+      const faltaObligatorio = issues.some((i) => i.message === OBLIGATORIO);
       if (faltaObligatorio) {
         throw new ErrorApp('ERR-01', 'Verifique que todos los campos obligatorios estén completos.', 400, campos);
       }

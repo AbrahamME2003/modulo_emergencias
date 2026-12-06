@@ -12,9 +12,10 @@ const pool = mysql.createPool({
   // Las fechas llegan como texto 'YYYY-MM-DD HH:MM:SS', tal como están en la BD,
   // para que el servidor no las convierta a otra zona horaria.
   dateStrings: true,
+  // DECIMAL llega como número (37.8) y no como texto ("37.8"). Nuestros montos
+  // son pequeños (máximo 10 dígitos), así que no se pierde precisión.
   decimalNumbers: true,
   timezone: 'local',
-  
 });
 
 // Atajo para las consultas: query('SELECT ... WHERE id = ?', [id]).

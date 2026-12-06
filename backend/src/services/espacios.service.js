@@ -33,7 +33,9 @@ async function listar() {
   const espacios = await query(
     `SELECT es.id_espacio, es.clave, es.tipo, ee.nombre AS estado, es.observaciones,
             a.id_episodio,
-            NULLIF(CONCAT_WS(' ', p.nombre, p.apellido_paterno, p.apellido_materno), '') AS paciente,            a.fecha_hora_asignacion
+            -- NULLIF: si no hay paciente, CONCAT_WS daría '' (texto vacío); así da NULL.
+            NULLIF(CONCAT_WS(' ', p.nombre, p.apellido_paterno, p.apellido_materno), '') AS paciente,
+            a.fecha_hora_asignacion
        FROM espacio es
        JOIN estado_espacio ee ON ee.id_estado_espacio = es.id_estado_espacio
        LEFT JOIN asignacion_espacio a ON a.id_espacio = es.id_espacio AND a.fecha_hora_liberacion IS NULL
