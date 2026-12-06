@@ -1,0 +1,194 @@
+### Pruebas de la Etapa 3: triage, lista de espera, signos, espacios y capacidad
+### Este archivo ya NO necesita copiar tokens: los "# @name" guardan la respuesta
+### del login y las variables @recepcion, @enfermeria y @medicina lo reutilizan.
+###
+### ORDEN: corre primero los tres logins (A, B y C). Después, de arriba hacia abajo.
+### Para empezar desde cero: vuelve a correr en Workbench el script base y los 3 cambios.
+
+@api = http://localhost:3000/api
+@recepcion = {{recepcionista.response.body.$.data.token}}
+@enfermeria = {{enfermero.response.body.$.data.token}}
+@medicina = {{medico.response.body.$.data.token}}
+
+### A. Login recepcionista
+# @name recepcionista
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "ltorres", "contrasena": "Urgencias2026" }
+
+### B. Login enfermero
+# @name enfermero
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "drios", "contrasena": "Urgencias2026" }
+
+### C. Login médico general
+# @name medico
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "jsoto", "contrasena": "Urgencias2026" }
+
+### 1. Catálogo de niveles de triage (para el <select> del frontend)
+GET {{api}}/catalogos/niveles-triage
+Authorization: Bearer {{enfermeria}}
+
+### 2. Lista de espera: el episodio 1 aparece en "pendientes_triage"
+GET {{api}}/lista-espera
+Authorization: Bearer {{enfermeria}}
+
+### 3. Triage AMARILLO al episodio 1 → MSG-04, estado pasa a EN_ESPERA
+POST {{api}}/episodios/1/triage
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "nivel": "AMARILLO" }
+
+### 4. Nivel que no existe ("Morado") → ERR-02
+POST {{api}}/episodios/1/triage
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "nivel": "MORADO" }
+
+### 5. La recepcionista intenta clasificar → ERR-06 (RN-03)
+POST {{api}}/episodios/1/triage
+Authorization: Bearer {{recepcion}}
+Content-Type: application/json
+
+{ "nivel": "ROJO" }
+
+### 6. Lista de espera: ahora el episodio 1 está en "en_espera" como AMARILLO
+GET {{api}}/lista-espera
+Authorization: Bearer {{enfermeria}}
+
+### 7. Registrar signos vitales → MSG-06
+POST {{api}}/episodios/1/signos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{
+  "presion_sistolica": 130,
+  "presion_diastolica": 85,
+  "frecuencia_cardiaca": 98,
+  "frecuencia_respiratoria": 20,
+  "temperatura": 37.8,
+  "saturacion_oxigeno": 96,
+  "glucosa_capilar": 110,
+  "escala_dolor": 7
+}
+
+### 8. Temperatura imposible (378 en lugar de 37.8) y falta la glucosa → ERR-07
+POST {{api}}/episodios/1/signos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{
+  "presion_sistolica": 130,
+  "presion_diastolica": 85,
+  "frecuencia_cardiaca": 98,
+  "frecuencia_respiratoria": 20,
+  "temperatura": 378,
+  "saturacion_oxigeno": 96,
+  "escala_dolor": 7
+}
+
+### 9. El médico consulta el historial de signos (RF-08)
+GET {{api}}/episodios/1/signos
+Authorization: Bearer {{medicina}}
+
+### 10. Ver espacios: 11 disponibles y el Cubículo 12 fuera de servicio
+GET {{api}}/espacios
+Authorization: Bearer {{enfermeria}}
+
+### 11. Asignar la Camilla 03 (id 3) al episodio 1 → MSG-07, la camilla pasa a OCUPADO
+POST {{api}}/episodios/1/asignacion
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_espacio": 3 }
+
+### 12. Asignar otro espacio al mismo paciente → ERR-409 (ya tiene la Camilla 03)
+POST {{api}}/episodios/1/asignacion
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_espacio": 4 }
+
+### 13. Camilla 03 de OCUPADO directo a DISPONIBLE → ERR-10 (RN-07)
+PATCH {{api}}/espacios/3/estado
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "estado": "DISPONIBLE" }
+
+### 14. Estado que no existe ("RESERVADA") → ERR-09
+PATCH {{api}}/espacios/3/estado
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "estado": "RESERVADA" }
+
+### 15. Camilla 03 a EN_LIMPIEZA → MSG-08 (el paciente queda sin espacio)
+PATCH {{api}}/espacios/3/estado
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "estado": "EN_LIMPIEZA" }
+
+### 16. Asignar la Camilla 03 mientras está EN_LIMPIEZA → ERR-08 (RN-05)
+POST {{api}}/episodios/1/asignacion
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_espacio": 3 }
+
+### 16b. Asignar el Cubículo 12 (fuera de servicio) → ERR-08 (RN-05)
+POST {{api}}/episodios/1/asignacion
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_espacio": 12 }
+
+### 16c. Camilla 03 a DISPONIBLE (ya limpia) → MSG-08
+PATCH {{api}}/espacios/3/estado
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "estado": "DISPONIBLE" }
+
+### 17. Capacidad: 1/200 pacientes; personal 2 médicos y 1 enfermero → cubre 5
+GET {{api}}/capacidad
+Authorization: Bearer {{recepcion}}
+
+### ---------------------------------------------------------------------------
+### 18. Prueba de alerta de personal (RN-10). Registra 5 pacientes más y sus
+###     ingresos: al llegar al 6.º paciente activo, la respuesta del ingreso trae
+###     "advertencias" con ERR-11 (1 enfermero solo cubre 5 pacientes).
+###     Cambia la CURP en cada ejecución (último dígito) y usa el id que te regrese.
+POST {{api}}/pacientes
+Authorization: Bearer {{recepcion}}
+Content-Type: application/json
+
+{
+  "nombre": "Paciente",
+  "apellido_paterno": "Prueba",
+  "edad": 40,
+  "sexo": "M",
+  "curp": "PUPA850101HDFRRC01",
+  "telefono_contacto": "5500000001",
+  "familiar_responsable": "Familiar Prueba"
+}
+
+### 19. Ingreso del paciente que acabas de crear (cambia el id_paciente)
+POST {{api}}/episodios
+Authorization: Bearer {{recepcion}}
+Content-Type: application/json
+
+{ "id_paciente": 2, "motivo_ingreso": "Prueba de capacidad" }
+
+### 20. Alertas activas
+GET {{api}}/alertas
+Authorization: Bearer {{recepcion}}
