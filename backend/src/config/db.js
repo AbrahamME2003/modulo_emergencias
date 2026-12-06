@@ -11,6 +11,9 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   // Las fechas llegan como texto 'YYYY-MM-DD HH:MM:SS', tal como están en la BD,
   // para que el servidor no las convierta a otra zona horaria.
+  // MySQL 8 (caching_sha2_password): permite pedir la llave pública al servidor.
+  // Es seguro aquí porque la conexión es a localhost (nadie intercepta la red).
+  allowPublicKeyRetrieval: true,
   dateStrings: true,
   // DECIMAL llega como número (37.8) y no como texto ("37.8"). Nuestros montos
   // son pequeños (máximo 10 dígitos), así que no se pierde precisión.
