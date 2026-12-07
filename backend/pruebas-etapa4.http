@@ -1,0 +1,322 @@
+### Pruebas de la Etapa 4: valoración, estudios, recursos, cargos y egreso
+### Parte del estado que dejaste en la Etapa 3:
+###   Episodio 1 (María López): triage AMARILLO, signos y Camilla 03.
+###   Episodio 2 (Paciente Prueba): sin triage.
+### Corre primero los 4 logins (A a D) y después las pruebas en orden.
+### Al final, la cuenta de María debe dar $4,824.00 con los precios actuales del catálogo.
+### Corre cada prueba UNA sola vez: un doble clic en Send Request registra dos veces
+### el mismo recurso y el total ya no coincide con los títulos.
+
+@api = http://localhost:3000/api
+@recepcion = {{recepcionista.response.body.$.data.token}}
+@enfermeria = {{enfermero.response.body.$.data.token}}
+@general = {{medicoGeneral.response.body.$.data.token}}
+@urgencias = {{medicoUrgencias.response.body.$.data.token}}
+
+### A. Login recepcionista (Lucía Torres)
+# @name recepcionista
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "ltorres", "contrasena": "Urgencias2026" }
+
+### B. Login enfermero (Daniel Ríos)
+# @name enfermero
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "drios", "contrasena": "Urgencias2026" }
+
+### C. Login médico general (Javier Soto)
+# @name medicoGeneral
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "jsoto", "contrasena": "Urgencias2026" }
+
+### D. Login médica de urgencias (Elena Vargas)
+# @name medicoUrgencias
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "evargas", "contrasena": "Urgencias2026" }
+
+
+### ===================== VALORACIÓN MÉDICA =====================
+
+### 1. Valorar al episodio 2, que no tiene triage → ERR-05
+POST {{api}}/episodios/2/valoraciones
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{
+  "motivo_consulta": "Prueba",
+  "antecedentes": "Ninguno",
+  "diagnostico_preliminar": "Prueba",
+  "indicaciones": "Ninguna",
+  "evolucion": "Sin cambios"
+}
+
+### 2. Valoración de María por el médico general → 201; el episodio pasa a EN_ATENCION
+POST {{api}}/episodios/1/valoraciones
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{
+  "motivo_consulta": "Dolor abdominal en fosa iliaca derecha",
+  "antecedentes": "Sin alergias conocidas. Apendicectomía negada.",
+  "diagnostico_preliminar": "Probable apendicitis aguda",
+  "indicaciones": "Ayuno, biometría hemática, ultrasonido abdominal y electrocardiograma.",
+  "evolucion": "Paciente estable, dolor 7/10.",
+  "observaciones": "Revalorar con resultados."
+}
+
+### 3. La recepcionista intenta valorar → ERR-23 (RN-19)
+POST {{api}}/episodios/1/valoraciones
+Authorization: Bearer {{recepcion}}
+Content-Type: application/json
+
+{ "motivo_consulta": "x", "antecedentes": "x", "diagnostico_preliminar": "x", "indicaciones": "x", "evolucion": "x" }
+
+
+### ===================== ESTUDIOS =====================
+
+### 4. Catálogo de estudios (ids: 1 biometría, 5 ultrasonido, 7 electrocardiograma)
+GET {{api}}/catalogos/tipos-estudio
+Authorization: Bearer {{general}}
+
+### 5. Biometría hemática → MSG-09 (laboratorio), estado SOLICITADO
+POST {{api}}/episodios/1/ordenes
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "id_tipo_estudio": 1, "indicacion_clinica": "Descartar leucocitosis" }
+
+### 6. Ultrasonido abdominal → MSG-10 (imagenología)
+POST {{api}}/episodios/1/ordenes
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "id_tipo_estudio": 5, "indicacion_clinica": "Probable apendicitis" }
+
+### 7. Electrocardiograma → MSG-11
+POST {{api}}/episodios/1/ordenes
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "id_tipo_estudio": 7, "indicacion_clinica": "Valoración prequirúrgica" }
+
+### 8. El enfermero intenta pedir un estudio → ERR-13 (RN-11)
+POST {{api}}/episodios/1/ordenes
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_tipo_estudio": 4, "indicacion_clinica": "Radiografía" }
+
+### 9. Saltar de SOLICITADO a VALIDADO → ERR-14 (solo avanza un paso)
+###    (si tu primera orden no es la 1, cambia el número en la URL)
+PATCH {{api}}/ordenes/1/estado
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "estado": "VALIDADO" }
+
+### 10. Estado "CANCELADO" → ERR-14 (no existe, RN-12)
+PATCH {{api}}/ordenes/1/estado
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "estado": "CANCELADO" }
+
+### 11. SOLICITADO → EN_PROCESO → MSG-12
+PATCH {{api}}/ordenes/1/estado
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "estado": "EN_PROCESO" }
+
+### 12. El enfermero consulta el estado de la orden → MSG-12 (sí puede consultar)
+GET {{api}}/ordenes/1
+Authorization: Bearer {{enfermeria}}
+
+
+### ===================== RECURSOS =====================
+
+### 13. Paracetamol (id 1), 1 pieza, lo aplica el enfermero → MSG-13
+POST {{api}}/episodios/1/medicamentos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_medicamento": 1, "cantidad": 1, "dosis": "500 mg", "via": "Oral" }
+
+### 14. Gasas estériles (id 2), 2 paquetes → MSG-14
+POST {{api}}/episodios/1/insumos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_insumo": 2, "cantidad": 2 }
+
+### 15. Guantes de látex (id 3), 4 pares → MSG-14
+POST {{api}}/episodios/1/insumos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_insumo": 3, "cantidad": 4 }
+
+### 16. Insumo con cantidad 0 → ERR-16 (RN-13)
+POST {{api}}/episodios/1/insumos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_insumo": 1, "cantidad": 0 }
+
+### 17. Medicamento que no está en el catálogo → ERR-15
+POST {{api}}/episodios/1/medicamentos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_medicamento": 999, "cantidad": 1 }
+
+### 18. Curación (id 1) por el médico general → MSG-15
+POST {{api}}/episodios/1/procedimientos
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "id_procedimiento": 1, "observaciones": "Curación de herida en antebrazo" }
+
+
+### ===================== CUENTA Y EXPEDIENTE =====================
+
+### 19. Cuenta PRELIMINAR (recepción) → MSG-16
+###     Honorarios $700 (general $500 + enfermería $200; urgencias aún no interviene)
+###     + estudios $2,666 (biometría $166 + ultrasonido $1,937 + electrocardiograma $563)
+###     + medicamentos $2 + insumos $68 (gasas 2 × $26 + guantes 4 × $4)
+###     + procedimientos $388 = $3,824
+GET {{api}}/episodios/1/cargos
+Authorization: Bearer {{recepcion}}
+
+### 20. Expediente completo (médico) → triage, signos, valoración, estudios, recursos
+GET {{api}}/episodios/1/expediente
+Authorization: Bearer {{general}}
+
+### 21. La recepcionista intenta ver el expediente → ERR-23 (RNF-03 confidencialidad)
+GET {{api}}/episodios/1/expediente
+Authorization: Bearer {{recepcion}}
+
+
+### ===================== EGRESO =====================
+
+### 22. El médico general intenta dar el egreso → ERR-20 (RN-17)
+POST {{api}}/episodios/1/egreso
+Authorization: Bearer {{general}}
+Content-Type: application/json
+
+{ "tipo": "ALTA_MEDICA", "resumen_clinico": "Prueba" }
+
+### 23. Tipo de egreso "CONSULTA_EXTERNA" → ERR-21 (RN-16)
+POST {{api}}/episodios/1/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{ "tipo": "CONSULTA_EXTERNA", "resumen_clinico": "Prueba" }
+
+### 24. Receta sin duración ni indicaciones → ERR-22 (RN-18)
+POST {{api}}/episodios/1/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{
+  "tipo": "ALTA_MEDICA",
+  "resumen_clinico": "Prueba",
+  "receta": [ { "id_medicamento": 1, "dosis": "500 mg", "frecuencia": "Cada 8 horas" } ]
+}
+
+### 25. ALTA MÉDICA con receta → MSG-18, avisos [MSG-19], cuenta FINAL de $4,824.00
+###     (ahora sí entra el médico de urgencias: honorarios $500 + $1,000 + $200 = $1,700;
+###     $3,824 de la prueba 19 + $1,000 = $4,824)
+POST {{api}}/episodios/1/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{
+  "tipo": "ALTA_MEDICA",
+  "resumen_clinico": "Dolor abdominal remitido. Ultrasonido sin datos de apendicitis. Alta con tratamiento ambulatorio.",
+  "receta": [
+    {
+      "id_medicamento": 1,
+      "dosis": "500 mg",
+      "frecuencia": "Cada 8 horas",
+      "duracion": "3 días",
+      "indicaciones": "Tomar con alimentos"
+    }
+  ]
+}
+
+### 26. Cuenta FINAL (recepción) → total 4824, estado FINAL
+GET {{api}}/episodios/1/cargos
+Authorization: Bearer {{recepcion}}
+
+### 27. Espacios: la Camilla 03 quedó EN_LIMPIEZA (RN-07)
+GET {{api}}/espacios
+Authorization: Bearer {{enfermeria}}
+
+### 28. Registrar un insumo a un paciente ya egresado → ERR-409
+POST {{api}}/episodios/1/insumos
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "id_insumo": 1, "cantidad": 1 }
+
+
+### ===================== HOSPITALIZACIÓN (episodio 2) =====================
+
+### 29. Triage VERDE al episodio 2
+POST {{api}}/episodios/2/triage
+Authorization: Bearer {{enfermeria}}
+Content-Type: application/json
+
+{ "nivel": "VERDE" }
+
+### 30. Hospitalización SIN días de estancia → ERR-19 (RN-15)
+POST {{api}}/episodios/2/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{ "tipo": "HOSPITALIZACION", "resumen_clinico": "Requiere manejo intrahospitalario." }
+
+### 31. Hospitalización con receta → ERR-22 (no corresponde receta, RN-18 ejemplo 3)
+POST {{api}}/episodios/2/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{
+  "tipo": "HOSPITALIZACION",
+  "resumen_clinico": "Prueba",
+  "dias_estancia": 4,
+  "receta": [ { "id_medicamento": 1, "dosis": "a", "frecuencia": "b", "duracion": "c", "indicaciones": "d" } ]
+}
+
+### 32. Honorario de especialista de $2,500 → ERR-02 (RN-21: rango $1,200 a $2,000)
+POST {{api}}/episodios/2/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{ "tipo": "HOSPITALIZACION", "resumen_clinico": "Prueba", "dias_estancia": 4, "honorario_especialista": 2500 }
+
+### 33. Hospitalización correcta: 4 días + especialista $1,500 → MSG-18, avisos [MSG-17]
+###     Cuenta: enfermería $200 + urgencias $1,000 + especialista $1,500
+###     + hospitalización $2,000 (4 días = 2 periodos de 3 días) = $4,700
+POST {{api}}/episodios/2/egreso
+Authorization: Bearer {{urgencias}}
+Content-Type: application/json
+
+{
+  "tipo": "HOSPITALIZACION",
+  "resumen_clinico": "Requiere manejo intrahospitalario por cirugía general.",
+  "dias_estancia": 4,
+  "honorario_especialista": 1500
+}
+
+### 34. Capacidad: ya no hay pacientes en el área (0/200)
+GET {{api}}/capacidad
+Authorization: Bearer {{recepcion}}
