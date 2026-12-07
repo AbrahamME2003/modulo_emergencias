@@ -33,10 +33,17 @@ export default function Layout() {
   return (
     <div className="app-marco">
       <aside className="lateral">
-        <div className="lateral-marca">
-          <Link to="/" className="marca-nombre">urgencia</Link>
-          <div className="marca-sub">GESTIÓN HOSPITALARIA</div>
-        </div>
+    <div className="lateral-marca d-flex align-items-center gap-2">
+      <img
+        src="/logoUrgencias.png"
+        alt="Logo Urgencias"
+        style={{ width: '36px', height: '36px', objectFit: 'contain', flexShrink: 0 }}
+      />
+      <div>
+        <Link to="/" className="marca-nombre d-block">URGENCIAS</Link>
+        <div className="marca-sub">GESTIÓN HOSPITALARIA</div>
+      </div>
+    </div>
         <div className="lateral-seccion">ÁREA DE EMERGENCIAS</div>
         <nav className="lateral-menu">
           {items.map((item, i) => (

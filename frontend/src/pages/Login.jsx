@@ -44,9 +44,15 @@ export default function Login() {
   return (
     <div className="login">
       <section className="login-izq">
+        <div className="d-flex align-items-center gap-2">
+        <img
+        src="/logoUrgencias.png"
+        alt="Logo Urgencias"
+        style={{ width: '36px', height: '36px', objectFit: 'contain' }}/>
         <div>
-          <div className="fs-2 fw-bold">urgencia</div>
-          <small style={{ letterSpacing: '0.08em', color: '#8da2b5' }}>GESTIÓN HOSPITALARIA</small>
+          <div className="fs-2 fw-bold">URGENCIAS</div>
+            <small style={{ letterSpacing: '0.08em', color: '#8da2b5' }}>GESTIÓN HOSPITALARIA</small>
+          </div>
         </div>
         <div>
           <h2>Cada atención,<br />en el lugar correcto.</h2>
