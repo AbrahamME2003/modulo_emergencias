@@ -35,7 +35,14 @@ router.patch(
 
 // CU-20: capacidad y alertas (RF-28 a RF-30).
 router.get('/capacidad', autenticar, permitir(...TODOS), controlador.capacidad);
-router.get('/alertas', autenticar, permitir(...TODOS), controlador.alertas);
+// Alertas: solo personal clínico. Recepción recibe ERR-23 (DEF-CP-TR-01-001);
+// los avisos ERR-11 / ERR-12 le llegan dentro de la respuesta del ingreso.
+router.get(
+  '/alertas',
+  autenticar,
+  permitir(ROLES.ENFERMERO, ROLES.MEDICO_GENERAL, ROLES.MEDICO_URGENCIAS),
+  controlador.alertas
+);
 
 // Catálogos para los <select> del frontend.
 router.get('/catalogos/:nombre', autenticar, permitir(...TODOS), controlador.catalogo);

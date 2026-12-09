@@ -192,3 +192,29 @@ Content-Type: application/json
 ### 20. Alertas activas
 GET {{api}}/alertas
 Authorization: Bearer {{recepcion}}
+
+### ===================== CORRECCIONES DE PERMISOS =====================
+
+### 21. DEF-CP-TR-02-001: el enfermero busca pacientes → ERR-23 (403)
+GET {{api}}/pacientes?nombre=lopez
+Authorization: Bearer {{enfermeria}}
+
+### 22. El enfermero consulta un paciente por id → ERR-23 (403)
+GET {{api}}/pacientes/1
+Authorization: Bearer {{enfermeria}}
+
+### 23. La recepcionista sí busca pacientes → 200
+GET {{api}}/pacientes?nombre=lopez
+Authorization: Bearer {{recepcion}}
+
+### 24. DEF-CP-TR-01-001: la recepcionista consulta alertas → ERR-23 (403)
+GET {{api}}/alertas
+Authorization: Bearer {{recepcion}}
+
+### 25. El enfermero sí consulta alertas → 200
+GET {{api}}/alertas
+Authorization: Bearer {{enfermeria}}
+
+### 26. CP-CU20-06: capacidad trae "personal.sin_informacion" (false si hay personal disponible)
+GET {{api}}/capacidad
+Authorization: Bearer {{enfermeria}}
