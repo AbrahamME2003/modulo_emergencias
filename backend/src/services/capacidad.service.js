@@ -55,6 +55,10 @@ async function calcularEstado() {
     personal: {
       medicos,
       enfermeros,
+      // Sin nadie marcado como disponible no hay datos para calcular la proporción:
+      // el frontend muestra "Actualice el personal disponible" en lugar de "Déficit"
+      // (CP-CU20-06).
+      sin_informacion: medicos + enfermeros === 0,
       pacientes_por_personal: porPersona,
       cobertura,
       cumple_proporcion: pacientes <= cobertura,

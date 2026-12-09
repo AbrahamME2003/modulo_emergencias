@@ -5,18 +5,21 @@ const controlador = require('../controllers/pacientes.controller');
 const { autenticar, permitir } = require('../middlewares/auth');
 const { validar } = require('../middlewares/validar');
 const esquemas = require('../validaciones/pacientes.validacion');
-const { ROLES, TODOS } = require('../utils/roles');
+const { ROLES } = require('../utils/roles');
 
 const router = Router();
 
 // Todas las rutas de pacientes requieren sesión iniciada.
 router.use(autenticar);
 
-// Consultar: cualquier rol del área, porque enfermería y médicos también
-// necesitan identificar al paciente. Registrar y actualizar: solo recepción
-// (CU-01 y CU-03 tienen como actor al Recepcionista).
-router.get('/', permitir(...TODOS), controlador.buscar);
-router.get('/:id', permitir(...TODOS), controlador.obtener);
+// Consultar: recepción y médicos. El enfermero NO busca en el padrón de
+// pacientes (DEF-CP-TR-02-001): ve los datos que necesita para el triage a
+// través de la lista de espera y del episodio. Registrar y actualizar: solo
+// recepción (CU-01 y CU-03 tienen como actor al Recepcionista).
+const CONSULTAN = [ROLES.RECEPCIONISTA, ROLES.MEDICO_GENERAL, ROLES.MEDICO_URGENCIAS];
+
+router.get('/', permitir(...CONSULTAN), controlador.buscar);
+router.get('/:id', permitir(...CONSULTAN), controlador.obtener);
 router.post('/', permitir(ROLES.RECEPCIONISTA), validar(esquemas.crearPaciente), controlador.registrar);
 router.put('/:id', permitir(ROLES.RECEPCIONISTA), validar(esquemas.actualizarPaciente), controlador.actualizar);
 
