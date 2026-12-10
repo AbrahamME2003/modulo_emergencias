@@ -12,6 +12,7 @@ export const pacientes = {
   obtener: (id) => api('GET', `/pacientes/${id}`),
   crear: (datos) => api('POST', '/pacientes', { body: datos }),
   actualizar: (id, datos) => api('PUT', `/pacientes/${id}`, { body: datos }),
+  episodios: (id) => api('GET', `/pacientes/${id}/episodios`),
 };
 
 export const episodios = {

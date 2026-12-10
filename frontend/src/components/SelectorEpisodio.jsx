@@ -17,6 +17,7 @@ export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAcci
   const [errorTexto, setErrorTexto] = useState('');
   const [encontrados, setEncontrados] = useState(null); // null = aún no se busca
   const [buscando, setBuscando] = useState(false);
+  const [episodiosPaciente, setEpisodiosPaciente] = useState({}); // id_paciente → sus episodios
 
   const abrirManual = (e) => {
     e.preventDefault();
@@ -25,7 +26,7 @@ export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAcci
     navegar(destino(n));
   };
 
-  // Busca pacientes y, para cada uno, los episodios activos que se conocen (camilla asignada o en lista).
+  // Busca pacientes y, para cada uno, todos sus episodios.
   const buscarPaciente = async (e) => {
     e.preventDefault();
     if (!texto.trim()) return setErrorTexto('Ingrese al menos un criterio de búsqueda (nombre, CURP o ID).');
@@ -33,6 +34,11 @@ export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAcci
     setBuscando(true);
     try {
       const r = await pacientes.buscar(filtroDe(texto));
+      const mapa = {};
+      await Promise.all(r.data.map(async (p) => {
+        mapa[p.id_paciente] = (await pacientes.episodios(p.id_paciente)).data;
+      }));
+      setEpisodiosPaciente(mapa);
       setEncontrados(r.data);
     } catch (err) {
       setErrorTexto(err.message);
@@ -40,8 +46,7 @@ export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAcci
       setBuscando(false);
     }
   };
-  const episodiosDe = (p) => episodios.filter((x) => x.paciente === nombreCompleto(p));
-
+  const episodiosDe = (p) => episodiosPaciente[p.id_paciente] || [];
   return (
     <>
       <PageHeader titulo={titulo} subtitulo={subtitulo} />

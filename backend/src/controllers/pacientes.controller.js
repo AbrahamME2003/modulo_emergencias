@@ -39,4 +39,10 @@ async function actualizar(req, res) {
   enviarOk(res, paciente, 'MSG-02');
 }
 
-module.exports = { buscar, obtener, registrar, actualizar };
+// GET /api/pacientes/:id/episodios
+async function episodios(req, res) {
+  const lista = await pacientesService.episodiosDe(leerId(req));
+  enviarOk(res, lista);
+}
+
+module.exports = { buscar, obtener, registrar, actualizar, episodios };
