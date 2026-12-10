@@ -165,7 +165,7 @@ function estadoCapacidad() {
   return {
     ocupacion: { pacientes, capacidad_maxima: max, porcentaje: Math.round((pacientes / max) * 100), limite_alcanzado: pacientes >= max },
     personal: {
-      medicos, enfermeros, pacientes_por_personal: por, cobertura: Math.min(medicos, enfermeros) * por,
+      medicos, enfermeros, sin_informacion: medicos + enfermeros === 0, pacientes_por_personal: por, cobertura: Math.min(medicos, enfermeros) * por,
       cumple_proporcion: pacientes <= Math.min(medicos, enfermeros) * por,
       deficit_medicos: Math.max(0, parejas - medicos), deficit_enfermeros: Math.max(0, parejas - enfermeros),
     },

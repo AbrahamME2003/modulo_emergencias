@@ -10,7 +10,7 @@ import { textoMensaje } from '../../utils/mensajes';
 export const telefonoBonito = (t = '') => (t.length === 10 ? `${t.slice(0, 2)} ${t.slice(2, 6)} ${t.slice(6)}` : t);
 
 // Decide por qué campo buscar según lo que se escribió: ID, CURP o nombre.
-function filtroDe(texto) {
+export function filtroDe(texto) {
   const t = texto.trim();
   if (!t) return {};
   if (/^(PAC-)?0*\d+$/i.test(t)) return { id: t.replace(/\D/g, '') };
@@ -27,6 +27,7 @@ export default function PacientesList() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [seleccionado, setSeleccionado] = useState(null);
+  const [errorBusqueda, setErrorBusqueda] = useState('');
 
   const buscar = useCallback(
     async (q) => {
@@ -51,8 +52,19 @@ export default function PacientesList() {
     if (sel) pacientes.obtener(sel).then((r) => setSeleccionado(r.data)).catch((e) => avisar('danger', textoError(e)));
   }, [buscar, params, avisar]);
 
+  const alBuscar = (e) => {
+    e.preventDefault();
+    if (!texto.trim()) {
+      setErrorBusqueda('Ingrese al menos un criterio de búsqueda (nombre, CURP o ID).');
+      return;
+    }
+    setErrorBusqueda('');
+    buscar(texto);
+  };
+
   const limpiar = () => {
     setTexto('');
+    setErrorBusqueda('');
     buscar('');
   };
 
@@ -66,11 +78,12 @@ export default function PacientesList() {
 
       <Tarjeta className="mb-4">
         <label className="campo-etiqueta form-label" htmlFor="busqueda">Buscar por nombre, CURP o ID</label>
-        <form className="d-flex gap-2 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(texto); }}>
-          <input id="busqueda" className="form-control" style={{ flex: 1, minWidth: 220 }} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ej. María, PAC-00124 o la CURP completa" />
+        <form className="d-flex gap-2 flex-wrap" onSubmit={alBuscar} noValidate>
+          <input id="busqueda" className={`form-control ${errorBusqueda ? 'is-invalid' : ''}`} style={{ flex: 1, minWidth: 220 }} value={texto} onChange={(e) => { setTexto(e.target.value); setErrorBusqueda(''); }} placeholder="Ej. María, PAC-00124 o la CURP completa" />
           <button className="btn btn-teal px-4">Buscar</button>
           <button type="button" className="btn btn-blanco px-4" onClick={limpiar}>Limpiar</button>
         </form>
+        {errorBusqueda && <div className="campo-error mt-2" role="alert">{errorBusqueda}</div>}
       </Tarjeta>
 
       <Tarjeta titulo="Pacientes registrados" derecha={<small className="text-muted">{lista.length} resultado{lista.length === 1 ? '' : 's'}</small>} className="mb-4">

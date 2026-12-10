@@ -35,6 +35,8 @@ export default function Prioridad() {
   const pendientes = lista.pendientes_triage.length;
   const enAtencion = Math.max(0, ocupacion.pacientes - enEspera - pendientes);
   const requeridos = Math.ceil(ocupacion.pacientes / personal.pacientes_por_personal);
+  const sinInfo = Boolean(personal.sin_informacion); // nadie marcado como disponible
+  const alertasVisibles = cap.alertas.filter((a) => !(sinInfo && a.tipo === 'PERSONAL_INSUFICIENTE'));
   const deficit = `Déficit: ${personal.deficit_medicos} médico(s) y ${personal.deficit_enfermeros} enfermero(s)`;
 
   return (
@@ -46,11 +48,17 @@ export default function Prioridad() {
         <Kpi titulo="Pacientes en el área" valor={`${ocupacion.pacientes} / ${ocupacion.capacidad_maxima}`} sub="Capacidad configurada" />
         <Kpi titulo="En atención" valor={enAtencion} sub={`${enEspera} paciente(s) en espera`} />
         <Kpi titulo="Personal disponible" valor={`${personal.medicos} + ${personal.enfermeros}`} sub="Médicos + enfermeros" />
-        <Kpi titulo="Cobertura de personal" valor={`${personal.cobertura} / ${ocupacion.pacientes}`} alerta={!personal.cumple_proporcion}
-          sub={personal.cumple_proporcion ? 'Proporción cumplida' : deficit} />
+        <Kpi titulo="Cobertura de personal" valor={sinInfo ? '—' : `${personal.cobertura} / ${ocupacion.pacientes}`} alerta={!sinInfo && !personal.cumple_proporcion}
+          sub={sinInfo ? 'Actualice el personal disponible' : personal.cumple_proporcion ? 'Proporción cumplida' : deficit} />
       </div>
 
-      {cap.alertas.map((a) => (
+      {sinInfo && (
+        <div className="mb-3"><Caja tipo="amarilla" titulo="Sin información de personal">Actualice el personal disponible (médicos y enfermeros) para calcular la cobertura.</Caja></div>
+      )}
+      {alertasVisibles.length === 0 && !sinInfo && (
+        <div className="mb-3"><Caja tipo="info">No hay alertas activas.</Caja></div>
+      )}
+      {alertasVisibles.map((a) => (
         <div className="mb-3" key={a.id_alerta}>
           <Caja tipo="naranja" titulo={a.tipo === 'CAPACIDAD' ? 'Límite de capacidad alcanzado' : 'Cobertura de personal insuficiente'}>{a.mensaje}</Caja>
         </div>
@@ -101,7 +109,7 @@ export default function Prioridad() {
       )}
 
       <small className="text-muted">
-        1 médico + 1 enfermero por cada {personal.pacientes_por_personal} pacientes · Requeridos para {ocupacion.pacientes} pacientes: {requeridos} médico(s) y {requeridos} enfermero(s).
+        1 médico + 1 enfermero por cada {personal.pacientes_por_personal} pacientes · {sinInfo ? 'Actualice el personal disponible para calcular la cobertura.' : `Requeridos para ${ocupacion.pacientes} pacientes: ${requeridos} médico(s) y ${requeridos} enfermero(s).`}
       </small>
     </>
   );

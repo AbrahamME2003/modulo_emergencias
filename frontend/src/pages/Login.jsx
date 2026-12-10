@@ -44,7 +44,7 @@ export default function Login() {
   return (
     <div className="login">
       <section className="login-izq">
-        <div className="d-flex align-items-center gap-2">
+       <div className="d-flex align-items-center gap-2">
         <img
         src="/logoUrgencias.png"
         alt="Logo Urgencias"

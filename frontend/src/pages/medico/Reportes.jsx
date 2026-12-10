@@ -56,8 +56,9 @@ export default function Reportes() {
       const a = document.createElement('a');
       a.href = url; a.download = `reporte_${tab}_${desde}_a_${hasta}.csv`; a.click();
       URL.revokeObjectURL(url);
-    } catch (e) {
-      avisar('danger', `${e.codigo}: ${e.message}`);
+    } catch {
+      // Cualquier falla al exportar (incluida la de conexión) se informa con el mensaje del caso de uso.
+      avisar('danger', 'No se pudo generar el archivo.');
     } finally {
       setExportando(false);
     }
