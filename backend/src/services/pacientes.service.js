@@ -93,4 +93,16 @@ async function actualizar(id, datos, idUsuario) {
   return obtenerPorId(id);
 }
 
-module.exports = { buscar, obtenerPorId, registrar, actualizar };
+// CU-05: episodios de un paciente, para buscar sus cargos por paciente.
+async function episodiosDe(id) {
+  await obtenerPorId(id); // verifica que el paciente exista (ERR-03 si no)
+  return query(
+    `SELECT id_episodio, estado, motivo_ingreso, fecha_hora_ingreso
+       FROM episodio_emergencia
+      WHERE id_paciente  = ?
+      ORDER BY fecha_hora_ingreso DESC`,
+    [id]
+  );
+}
+
+module.exports = { buscar, obtenerPorId, registrar, actualizar, episodiosDe };

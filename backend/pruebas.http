@@ -103,7 +103,18 @@ Content-Type: application/json
 ### 12. Sin token → ERR-401
 GET {{api}}/pacientes
 
+
+
+
+### 14. Enfermero intenta registrar paciente → ERR-23 (403)
+POST {{api}}/pacientes
+Authorization: Bearer {{enfermero.response.body.$.data.token}}
+Content-Type: application/json
+
+{}
+
 ### 13. Login como enfermero e intentar registrar paciente → ERR-23 (403)
+# @name enfermero
 POST {{api}}/auth/login
 Content-Type: application/json
 
@@ -111,3 +122,21 @@ Content-Type: application/json
   "usuario": "drios",
   "contrasena": "Urgencias2026"
 }
+
+### 15. Enfermero consulta pacientes → ERR-23 (403)
+GET {{api}}/pacientes
+Authorization: Bearer {{enfermero.response.body.$.data.token}}
+
+### 16. Login recepcionista
+# @name recepcionista
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "ltorres",
+  "contrasena": "Urgencias2026"
+}
+
+### 17. Episodios del paciente 4 (Luis Hernández)
+GET {{api}}/pacientes/4/episodios
+Authorization: Bearer {{recepcionista.response.body.$.data.token}}

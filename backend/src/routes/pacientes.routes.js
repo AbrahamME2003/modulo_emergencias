@@ -20,6 +20,7 @@ const CONSULTAN = [ROLES.RECEPCIONISTA, ROLES.MEDICO_GENERAL, ROLES.MEDICO_URGEN
 
 router.get('/', permitir(...CONSULTAN), controlador.buscar);
 router.get('/:id', permitir(...CONSULTAN), controlador.obtener);
+router.get('/:id/episodios', permitir(ROLES.RECEPCIONISTA, ROLES.MEDICO_URGENCIAS), controlador.episodios);
 router.post('/', permitir(ROLES.RECEPCIONISTA), validar(esquemas.crearPaciente), controlador.registrar);
 router.put('/:id', permitir(ROLES.RECEPCIONISTA), validar(esquemas.actualizarPaciente), controlador.actualizar);
 
