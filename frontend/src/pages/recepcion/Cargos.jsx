@@ -19,6 +19,7 @@ export default function Cargos() {
   if (error) return <ErrorCarga error={error} onReintentar={recargar} />;
   const { ep, cargos } = datos;
   const por = (c) => cargos.lineas.filter((l) => l.concepto === c);
+  const sinCargos = cargos.lineas.length === 0; // CP-CU05-03
 
   // Filas como en el diseño: honorarios por rol y un renglón por cada categoría.
   const filas = [
@@ -46,6 +47,7 @@ export default function Cargos() {
       <div className="row g-4">
         <div className="col-lg-8">
           <Tarjeta titulo="Desglose de cargos" derecha={<Etiqueta clase="gris">Solo consulta</Etiqueta>}>
+            {sinCargos ? <Caja tipo="info">El paciente no tiene cargos registrados en este episodio.</Caja> : (
             <div className="table-responsive">
               <table className="table tabla align-middle mb-2">
                 <thead><tr><th>Concepto</th><th>Base de cálculo</th><th className="text-end">Importe MXN</th></tr></thead>
@@ -55,7 +57,7 @@ export default function Cargos() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>)}
             <small className="text-muted">Honorarios acumulados por profesionales que intervinieron · RN-21</small>
           </Tarjeta>
           <p className="text-muted mt-3 mb-0">La recepción consulta la cuenta; no modifica consumos ni honorarios.</p>
@@ -77,7 +79,7 @@ export default function Cargos() {
           </Tarjeta>
         </div>
       </div>
-      <div className="mt-4"><Caja tipo="info">{textoMensaje('MSG-16', { monto: moneda(cargos.total) })}</Caja></div>
+      {!sinCargos && <div className="mt-4"><Caja tipo="info">{textoMensaje('MSG-16', { monto: moneda(cargos.total) })}</Caja></div>}
     </>
   );
 }

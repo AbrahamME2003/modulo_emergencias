@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { pacientes } from '../api/services';
+import { filtroDe } from '../pages/recepcion/PacientesList';
 import { useEpisodiosActivos } from '../hooks/useEpisodiosActivos';
-import { idEpisodio, ESTADOS_EPISODIO } from '../utils/format';
+import { idEpisodio, idPaciente, nombreCompleto, ESTADOS_EPISODIO } from '../utils/format';
 import { Campo, Cargando, ErrorCarga, NivelTriage, PageHeader, Tarjeta } from './UI';
 
 // Pantalla previa a las que trabajan sobre un episodio: elegir el paciente.
 // "destino(id)" devuelve la ruta a abrir, por ejemplo (id) => `/episodios/${id}/triage`.
-export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAccion = 'Abrir', soloManual = false }) {
+export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAccion = 'Abrir', soloManual = false, porPaciente = false }) {
   const navegar = useNavigate();
   const { episodios, cargando, error, recargar } = useEpisodiosActivos();
   const [numero, setNumero] = useState('');
   const [errorNumero, setErrorNumero] = useState('');
+  const [texto, setTexto] = useState('');
+  const [errorTexto, setErrorTexto] = useState('');
+  const [encontrados, setEncontrados] = useState(null); // null = aún no se busca
+  const [buscando, setBuscando] = useState(false);
 
   const abrirManual = (e) => {
     e.preventDefault();
@@ -19,9 +25,57 @@ export default function SelectorEpisodio({ titulo, subtitulo, destino, textoAcci
     navegar(destino(n));
   };
 
+  // Busca pacientes y, para cada uno, los episodios activos que se conocen (camilla asignada o en lista).
+  const buscarPaciente = async (e) => {
+    e.preventDefault();
+    if (!texto.trim()) return setErrorTexto('Ingrese al menos un criterio de búsqueda (nombre, CURP o ID).');
+    setErrorTexto('');
+    setBuscando(true);
+    try {
+      const r = await pacientes.buscar(filtroDe(texto));
+      setEncontrados(r.data);
+    } catch (err) {
+      setErrorTexto(err.message);
+    } finally {
+      setBuscando(false);
+    }
+  };
+  const episodiosDe = (p) => episodios.filter((x) => x.paciente === nombreCompleto(p));
+
   return (
     <>
       <PageHeader titulo={titulo} subtitulo={subtitulo} />
+
+      {porPaciente && (
+        <Tarjeta titulo="Buscar por paciente" className="mb-4">
+          <form onSubmit={buscarPaciente} noValidate className="d-flex gap-2 flex-wrap">
+            <input className={`form-control ${errorTexto ? 'is-invalid' : ''}`} style={{ flex: 1, minWidth: 220 }} placeholder="Nombre, CURP o ID del paciente"
+              value={texto} onChange={(e) => { setTexto(e.target.value); setErrorTexto(''); }} />
+            <button className="btn btn-teal px-4" disabled={buscando}>Buscar</button>
+          </form>
+          {errorTexto && <div className="campo-error mt-2" role="alert">{errorTexto}</div>}
+          {encontrados && encontrados.length === 0 && <p className="text-muted mt-3 mb-0">No se encontraron pacientes con esos datos.</p>}
+          {encontrados && encontrados.length > 0 && (
+            <div className="table-responsive mt-3">
+              <table className="table tabla align-middle mb-0">
+                <thead><tr><th>Paciente / ID</th><th>Episodios con cuenta</th></tr></thead>
+                <tbody>
+                  {encontrados.map((p) => (
+                    <tr key={p.id_paciente}>
+                      <td><div className="fw-medium">{nombreCompleto(p)}</div><div className="sub-id">{idPaciente(p.id_paciente)}</div></td>
+                      <td>
+                        {episodiosDe(p).length === 0
+                          ? <span className="text-muted">El paciente no tiene cargos registrados. Si conoces el número de episodio, úsalo en el cuadro de abajo.</span>
+                          : episodiosDe(p).map((x) => <button key={x.id_episodio} className="enlace-accion me-3" onClick={() => navegar(destino(x.id_episodio))}>{textoAccion} {idEpisodio(x.id_episodio)}</button>)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Tarjeta>
+      )}
 
       <Tarjeta titulo="Abrir por número de episodio" className="mb-4">
         <form onSubmit={abrirManual} className="row g-2 align-items-start">

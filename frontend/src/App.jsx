@@ -46,7 +46,7 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={[...REC, ...URG]} />}>
-            <Route path="cargos" element={<SelectorEpisodio titulo="Resumen de cargos" subtitulo="Elige el episodio para consultar su cuenta." destino={(id) => `/cargos/${id}`} textoAccion="Ver cargos" />} />
+            <Route path="cargos" element={<SelectorEpisodio titulo="Resumen de cargos" subtitulo="Elige el episodio para consultar su cuenta." destino={(id) => `/cargos/${id}`} textoAccion="Ver cargos" porPaciente />} />
             <Route path="cargos/:id" element={<Cargos />} />
           </Route>
 

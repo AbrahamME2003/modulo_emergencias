@@ -33,7 +33,7 @@ export default function Layout() {
   return (
     <div className="app-marco">
       <aside className="lateral">
-    <div className="lateral-marca d-flex align-items-center gap-2">
+        <div className="lateral-marca d-flex align-items-center gap-2">
       <img
         src="/logoUrgencias.png"
         alt="Logo Urgencias"
@@ -44,7 +44,6 @@ export default function Layout() {
         <div className="marca-sub">GESTIÓN HOSPITALARIA</div>
       </div>
     </div>
-        <div className="lateral-seccion">ÁREA DE EMERGENCIAS</div>
         <nav className="lateral-menu">
           {items.map((item, i) => (
             <NavLink key={item.ruta} to={item.ruta} className={() => `lateral-item ${item.patron.test(pathname) ? 'activo' : ''}`}>
